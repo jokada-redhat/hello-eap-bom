@@ -12,8 +12,8 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- JBoss EAP 8.1 がサポートする最小の Java SE -->
-        <maven.compiler.release>17</maven.compiler.release>
+        <!-- CI のビルドイメージと実行環境に合わせる（JBoss EAP 8.1 は Java SE 17 / 21 をサポート） -->
+        <maven.compiler.release>21</maven.compiler.release>
 
         <version.bom.eap>8.1.9.GA-redhat-00006</version.bom.eap>
         <version.plugin.eap>2.0.3.Final-redhat-00003</version.plugin.eap>
@@ -23,6 +23,10 @@
         <version.plugin.compiler>3.13.0</version.plugin.compiler>
         <version.plugin.war>3.4.0</version.plugin.war>
         <version.plugin.surefire>3.5.2</version.plugin.surefire>
+        <version.plugin.jacoco>0.8.16</version.plugin.jacoco>
+        <!-- CI から mvn sonar:sonar / deploy:deploy-file で呼ぶプラグインのバージョンを固定する -->
+        <version.plugin.sonar>5.9.0.7382</version.plugin.sonar>
+        <version.plugin.deploy>3.2.0</version.plugin.deploy>
 
         <!-- IT 用サーバーのポート（8080 / 9990 との衝突を避けるためオフセット 100） -->
         <it.port.offset>100</it.port.offset>
@@ -72,6 +76,21 @@
         <!-- WAR 名 = コンテキストルート（/minimal-war） -->
         <finalName>${project.artifactId}</finalName>
 
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.sonarsource.scanner.maven</groupId>
+                    <artifactId>sonar-maven-plugin</artifactId>
+                    <version>${version.plugin.sonar}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-deploy-plugin</artifactId>
+                    <version>${version.plugin.deploy}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -91,6 +110,28 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${version.plugin.surefire}</version>
+            </plugin>
+
+            <!-- ユニットテストのカバレッジ（target/site/jacoco/jacoco.xml を SonarQube が読む）。
+                 IT のテスト対象は別プロセスの EAP 上で動くので、IT のカバレッジは対象外 -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${version.plugin.jacoco}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
 
             <!-- IT 用に JBoss EAP 8.1 を target/server に組み立て、WAR をデプロイしておく -->
